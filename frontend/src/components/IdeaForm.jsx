@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isValidTitle } from "../validation.mjs";
+import { isValidTitle, isValidCategory } from "../validation.mjs";
 
 function IdeaForm({ onIdeaCreated }) {
     const [title, setTitle] = useState("");
@@ -16,18 +16,23 @@ function IdeaForm({ onIdeaCreated }) {
         setSuccess(false);
 
         if (!isValidTitle(title)) {
-            setValidationError("Title cannot be empty or spaces only.");
+            setValidationError("Title cannot be empty, spaces only, or longer than 80 characters.");
+            return;
+        }
+
+        if (!isValidCategory(category)) {
+            setValidationError("Category cannot be empty, spaces only, or longer than 30 characters.");
             return;
         }
 
         setSaving(true);
-        onIdeaCreated(title.trim(), category).then(function() {
+        onIdeaCreated(title.trim(), category.trim()).then(function() {
             setTitle("");
             setCategory("");
             setSuccess(true);
             setSaving(false);
-        }).catch(function() {
-            setError("Failed to save idea. Please try again.");
+        }).catch(function(err) {
+            setError(err.message);
             setSaving(false);
         });
     }
