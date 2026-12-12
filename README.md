@@ -180,3 +180,61 @@ Because the application stores ideas in memory. When the container is stopped an
 **Which YAML setting preserves the database file:** The `volumes` section in `compose.yaml` mounts the named volume `ideas-data` at `/app/data` inside the container. As long as you do not run `docker compose down -v`, that volume and the database file inside it are kept between container replacements.
 
 **Why data disappeared in Assignment 1 but survives now:** In Assignment 1 ideas were stored only in memory. When the container stopped, the process ended and all memory was lost. Now ideas are written to a SQLite file on the Docker volume. The volume lives outside the container, so stopping and replacing the container does not delete the file.
+
+## Campus Idea Board: Production-Ready Application
+
+### Description
+A full-stack app where students add and view campus ideas. React shows the form and the list, FastAPI provides the API, and SQLite stores the ideas.
+
+### Technologies
+Python FastAPI, Pydantic, SQLite, React (Vite), Docker and Docker Compose, pytest, Postman.
+
+### How to run
+Backend with Docker:
+```sh
+git clone https://github.com/JosephA190/module3-rest-api
+cd module3-rest-api
+docker compose up -d --build
+docker compose ps
+```
+The API runs at http://localhost:8080. Stop it with `docker compose down` (do not use `-v`, it deletes the database volume).
+
+Frontend, from the `frontend` folder:
+```sh
+npm install
+npm run dev -- --port 5173 --strictPort
+```
+Open http://localhost:5173. The React app talks to the Docker backend at http://localhost:8080.
+
+### API endpoints
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/hello | Welcome message |
+| GET | /api/ideas | Retrieve all ideas |
+| POST | /api/ideas | Create an idea (title and category) |
+
+### How to test
+Backend, from the project root with the environment activated (14 tests):
+```sh
+python -m pytest -v
+```
+Frontend, from the `frontend` folder (7 tests):
+```sh
+node --test tests/validation.test.mjs
+```
+Every backend test uses its own temporary database file, so `ideas.db` is never touched.
+
+### Security and error handling
+- Input validation: the backend (Pydantic) rejects blank or spaces-only values, a title over 80 characters and a category over 30 characters with 400. The React form checks the same rules before sending.
+- Safe SQL: every query in `app/store.py` uses `?` parameters. A test saves `x'); DROP TABLE ideas; --` as plain text.
+- Configuration: `DB_PATH` and `ALLOWED_ORIGIN` are environment variables. Copy `.env.example` to `.env` to change them. `.env` is in `.gitignore` and `.dockerignore`, so it is never uploaded. The project has no passwords or API keys.
+- CORS: only the frontend origin (http://localhost:5173) can call the API, and only with GET and POST.
+- HTTP status codes: 201 for a created idea, 200 for reads, 400 for invalid input, 500 for a database failure.
+- Backend errors: if SQLite fails, the server logs the real error and sends only `{"message": "Database error"}`, so no stack trace is exposed.
+- React messages: a green success message after saving, a red message for invalid input or a server error, "Cannot reach the server" when the backend is stopped, and a Retry button when the list cannot load.
+
+### Docker and persistence
+The database file is `/app/data/ideas.db` inside the container, stored in the `ideas-data` volume. Ideas stay after `docker compose down` and `docker compose up -d`.
+
+### Screenshots
+See `screenshots/exam/`.
