@@ -5,6 +5,7 @@ services:
       - "8080:8080"
     environment:
       DB_PATH: /app/data/ideas.db
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:5173}
     volumes:
       - ideas-data:/app/data
 
