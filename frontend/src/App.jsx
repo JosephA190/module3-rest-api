@@ -14,8 +14,8 @@ function App() {
         getIdeas().then(function(data) {
             setIdeas(data);
             setLoading(false);
-        }).catch(function() {
-            setLoadError("Failed to load ideas.");
+        }).catch(function(err) {
+            setLoadError(err.message);
             setLoading(false);
         });
     }
@@ -29,9 +29,9 @@ function App() {
                 setIdeas(data);
                 setLoading(false);
             }
-        }).catch(function() {
+        }).catch(function(err) {
             if (!cancelled) {
-                setLoadError("Failed to load ideas.");
+                setLoadError(err.message);
                 setLoading(false);
             }
         });
